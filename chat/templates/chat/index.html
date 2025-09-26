@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jednoduchý Chat s Ollama</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            text-align: center;
+            color: white;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 900px;
+            width: 95%;
+            margin: 20px auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            max-height: 60vh;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 12px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-message {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-left: 20%;
+            border-bottom-right-radius: 5px;
+        }
+
+        .ai-message {
+            background: white;
+            border: 1px solid #e9ecef;
+            margin-right: 20%;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .message-header {
+            font-size: 0.8rem;
+            opacity: 0.8;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .message-content {
+            line-height: 1.6;
+        }
+
+        /* Styly pro kód */
+        pre {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        code {
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 13px;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+        }
+
+        /* Syntax highlighting - základní */
+        .comment { color: #64748b; }
+        .keyword { color: #818cf8; font-weight: bold; }
+        .string { color: #34d399; }
+        .number { color: #fbbf24; }
+        .function { color: #60a5fa; }
+
+        .typing-indicator {
+            display: none;
+            text-align: center;
+            padding: 15px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            gap: 10px;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: transform 0.2s ease;
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px;
+            border: 1px solid #f5c6cb;
+        }
+
+        .info-message {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                width: 95%;
+                margin: 10px auto;
+            }
+
+            .chat-messages {
+                max-height: 50vh;
+                padding: 15px;
+            }
+
+            .user-message {
+                margin-left: 10%;
+            }
+
+            .ai-message {
+                margin-right: 10%;
+            }
+
+            .input-container {
+                padding: 15px;
+            }
+
+            .message-input {
+                padding: 12px;
+                font-size: 14px;
+            }
+
+            .send-button {
+                padding: 12px 20px;
+                font-size: 14px;
+            }
+
+            pre {
+                font-size: 12px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>💬 Jednoduchý Chat s Ollama</h1>
+        <p>Připojeno k: {{ ollama_host }} | Model: {{ ollama_model }}</p>
+    </div>
+
+    <div class="chat-container">
+        <div class="chat-messages" id="chat-messages">
+            <div class="info-message">
+                👋 Vítej v chatu! Napiš svou otázku a já ti odpovím.<br>
+                <small>Tip: Pro lepší formátování kódu napiš "napiš kód v Pythonu pro..."</small>
+            </div>
+        </div>
+
+        <div class="typing-indicator" id="typing-indicator">
+            🤖 AI píše odpověď...
+        </div>
+
+        <div class="input-container">
+            <input
+                type="text"
+                id="message-input"
+                class="message-input"
+                placeholder="Napište zprávu... (např. 'Napiš kód v Pythonu pro seřazení seznamu')"
+                maxlength="1000"
+                autocomplete="off"
+            >
+            <button id="send-button" class="send-button" onclick="sendMessage()">
+                Odeslat
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const messageInput = document.getElementById('message-input');
+        const sendButton = document.getElementById('send-button');
+        const chatMessages = document.getElementById('chat-messages');
+        const typingIndicator = document.getElementById('typing-indicator');
+
+        // Automatické odeslání při Enter
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Fokus na input
+        messageInput.focus();
+
+        function addMessage(content, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'ai-message'}`;
+
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('cs-CZ', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            const sender = isUser ? 'Ty' : '🤖 AI';
+
+            // Pokud jde o AI zprávu s naformátovaným HTML, použijeme innerHTML
+            let contentHtml = content;
+            if (!isUser && content.includes('<pre>') || content.includes('<code>')) {
+                // AI zpráva s kódem - použijeme HTML
+            } else {
+                // Normální text - převedeme nové řádky na <br>
+                contentHtml = content.replace(/\n/g, '<br>');
+            }
+
+            messageDiv.innerHTML = `
+                <div class="message-header">${sender} • ${timeString}</div>
+                <div class="message-content">${contentHtml}</div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            typingIndicator.style.display = 'block';
+            scrollToBottom();
+        }
+
+        function hideTypingIndicator() {
+            typingIndicator.style.display = 'none';
+        }
+
+        function disableInput() {
+            messageInput.disabled = true;
+            sendButton.disabled = true;
+            sendButton.textContent = 'Odesílám...';
+        }
+
+        function enableInput() {
+            messageInput.disabled = false;
+            sendButton.disabled = false;
+            sendButton.textContent = 'Odeslat';
+            messageInput.focus();
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+
+            if (!message) {
+                return;
+            }
+
+            // Přidáme uživatelovu zprávu do chatu
+            addMessage(message, true);
+            messageInput.value = '';
+
+            // Zobrazíme indikátor psaní
+            showTypingIndicator();
+            disableInput();
+
+            try {
+                // Odešleme zprávu na server
+                const response = await fetch('/api/chat/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        message: message
+                    })
+                });
+
+                const data = await response.json();
+
+                hideTypingIndicator();
+
+                if (data.success) {
+                    // Použijeme naformátovanou odpověď, pokud existuje
+                    const responseContent = data.response || data.raw_response;
+                    addMessage(responseContent, false);
+                } else {
+                    addMessage(`❌ Chyba: ${data.error}`, false);
+                }
+
+            } catch (error) {
+                hideTypingIndicator();
+                addMessage(`❌ Síťová chyba: ${error.message}`, false);
+            } finally {
+                enableInput();
+            }
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Demo zprávy
+        setTimeout(() => {
+            if (chatMessages.children.length === 1) { // Pouze uvítací zpráva
+                addMessage("Zkus mi napsat: 'Napiš kód v Pythonu pro seřazení seznamu čísel'", false);
+            }
+        }, 3000);
+    </script>
+</body>
+</html>
