@@ -65,5 +65,5 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Konfigurace Ollama - ZMĚŇ NA TVOU IP!
 # OLLAMA_HOST = 'http://192.168.1.100:11434'  # Nahraď svojí IP adresou
 # OLLAMA_MODEL = 'llama3'
-OLLAMA_HOST = "http://147.231.144.144:11434/"  # Například
+OLLAMA_HOST = "http://147.231.144.144:11434"  # Například
 OLLAMA_MODEL = "deepseek-r1:14b"  # Zadej model, který máš nainstalovaný v Ollame

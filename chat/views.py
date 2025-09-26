@@ -20,7 +20,7 @@ def format_code_response(response_text):
 
     # Odstraní nadbytečné mezery na začátku a konci
     response_text = response_text.strip()
-
+    response_text = re.sub(r'<think>.*?</think>', '', response_text, flags=re.DOTALL | re.IGNORECASE)
     # Zlepší formátování Python kódu
     # Najde bloky kódu mezi ```python a ```
     def format_python_code(match):
@@ -98,7 +98,9 @@ Prosím:
 1. Pokud odpovídáš kódem, použij formát ```python pro Python kód
 2. Strukturovaně formátuj kód s správným odsazením
 3. Použij jasná vysvětlení mezi bloky kódu
-4. Komentuj důležité části kódu"""
+4. Komentuj důležité části kódu
+5. Neuváděj, jak přemýšlíš
+"""
 
         # Příprava payloadu pro Ollama API
         payload = {
@@ -111,7 +113,7 @@ Prosím:
             ],
             "stream": False
         }
-
+        print('Payload:', payload)
         # Volání Ollama API
         try:
             response = requests.post(
@@ -119,6 +121,8 @@ Prosím:
                 json=payload,
                 timeout=60
             )
+            print('Raw response text:', response.text)
+            print('Response:', response.json())
 
             # Zpracování odpovědi
             if response.status_code == 200:
